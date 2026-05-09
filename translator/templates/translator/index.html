@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Smart Translator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #1e1e1e;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 800px;
+            background: #1e1e1e;
+            border: 1px solid #3c3c3c;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .topbar {
+            background: #323233;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #3c3c3c;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .topbar-title {
+            color: #cccccc;
+            font-size: 14px;
+            margin-left: 6px;
+        }
+
+        .panels {
+            display: grid;
+            grid-template-columns: 1fr 44px 1fr;
+        }
+
+        .panel {
+            padding: 14px;
+            background: #1e1e1e;
+        }
+
+        .panel:first-child {
+            border-right: 1px solid #3c3c3c;
+        }
+
+        .panel-label {
+            font-size: 11px;
+            color: #858585;
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
+        }
+
+        select {
+            width: 100%;
+            background: #2d2d2d;
+            color: #cccccc;
+            border: 1px solid #3c3c3c;
+            border-radius: 5px;
+            padding: 6px 8px;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: 1px solid #3c3c3c;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 13px;
+            font-family: 'Consolas', monospace;
+            resize: none;
+            line-height: 1.6;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #007acc;
+        }
+
+        .result-box {
+            height: 140px;
+            background: #252526;
+            border: 1px solid #3c3c3c;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 13px;
+            color: #9cdcfe;
+            font-family: 'Consolas', monospace;
+            line-height: 1.6;
+            overflow-y: auto;
+        }
+
+        .divider {
+            background: #252526;
+            border-left: 1px solid #3c3c3c;
+            border-right: 1px solid #3c3c3c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .char-count {
+            font-size: 11px;
+            color: #858585;
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .detected {
+            font-size: 11px;
+            color: #858585;
+            margin-top: 4px;
+        }
+
+        .footer {
+            background: #252526;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-top: 1px solid #3c3c3c;
+        }
+
+        .translate-btn {
+            background: #007acc;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .translate-btn:hover {
+            background: #005f9e;
+        }
+
+        .clear-btn {
+            background: transparent;
+            color: #858585;
+            border: 1px solid #3c3c3c;
+            padding: 7px 14px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .clear-btn:hover {
+            color: #cccccc;
+            border-color: #858585;
+        }
+
+        .status {
+            margin-left: auto;
+            font-size: 12px;
+            color: #858585;
+        }
+
+        .statusbar {
+            background: #007acc;
+            padding: 3px 12px;
+            display: flex;
+            gap: 16px;
+        }
+
+        .statusbar span {
+            font-size: 11px;
+            color: #cce7ff;
+        }
+
+        .translating {
+            color: #858585;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <div class="topbar">
+            <div class="dot" style="background:#ff5f57"></div>
+            <div class="dot" style="background:#febc2e"></div>
+            <div class="dot" style="background:#28c840"></div>
+            <span class="topbar-title">smart_translator — translator</span>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <div class="panel-label">SOURCE LANGUAGE</div>
+                <select id="src-lang">
+                    <option value="auto">Auto detect</option>
+                    {% for code, name in languages.items %}
+                    <option value="{{ code }}">{{ name }}</option>
+                    {% endfor %}
+                </select>
+                <textarea id="text" placeholder="// Enter text to translate..." oninput="updateChar()"></textarea>
+                <div class="char-count"><span id="char-count">0</span> / 500</div>
+            </div>
+
+            <div class="divider">⇄</div>
+
+            <div class="panel">
+                <div class="panel-label">TARGET LANGUAGE</div>
+                <select id="target">
+                    {% for code, name in languages.items %}
+                    <option value="{{ code }}">{{ name }}</option>
+                    {% endfor %}
+                </select>
+                <div class="result-box" id="result">// Translation will appear here...</div>
+                <div class="detected" id="detected"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <button class="translate-btn" onclick="doTranslate()">⚡ Translate</button>
+            <button class="clear-btn" onclick="clearAll()">Clear</button>
+            <span class="status" id="status">Ready</span>
+        </div>
+
+        <div class="statusbar">
+            <span>Django 6.0</span>
+            <span>deep-translator</span>
+            <span>20+ languages</span>
+            <span>UTF-8</span>
+        </div>
+    </div>
+
+    <script>
+        function getCookie(name) {
+            let value = null;
+            document.cookie.split(';').forEach(function (c) {
+                c = c.trim();
+                if (c.startsWith(name + '=')) value = decodeURIComponent(c.substring(name.length + 1));
+            });
+            return value;
+        }
+
+        function updateChar() {
+            document.getElementById('char-count').textContent = document.getElementById('text').value.length;
+        }
+
+        function clearAll() {
+            document.getElementById('text').value = '';
+            document.getElementById('result').textContent = '// Translation will appear here...';
+            document.getElementById('detected').textContent = '';
+            document.getElementById('status').textContent = 'Ready';
+            updateChar();
+        }
+
+        function doTranslate() {
+            var text = document.getElementById('text').value.trim();
+            var target = document.getElementById('target').value;
+            var resultBox = document.getElementById('result');
+            var status = document.getElementById('status');
+
+            if (!text) { resultBox.textContent = '// Please enter some text first.'; return; }
+
+            resultBox.textContent = '// Translating...';
+            resultBox.classList.add('translating');
+            status.textContent = 'Translating...';
+
+            var form = new FormData();
+            form.append('text', text);
+            form.append('target', target);
+
+            fetch('/translate/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') },
+                body: form
+            })
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    resultBox.classList.remove('translating');
+                    if (data.translated) {
+                        resultBox.textContent = data.translated;
+                        document.getElementById('detected').textContent = 'Detected: ' + data.detected;
+                        status.textContent = '✓ Done';
+                    } else {
+                        resultBox.textContent = '// Error: ' + data.error;
+                        status.textContent = 'Error';
+                    }
+                })
+                .catch(function (err) {
+                    resultBox.textContent = '// Request failed. Check console.';
+                    status.textContent = 'Failed';
+                    console.error(err);
+                });
+        }
+    </script>
+</body>
+
+</html>
